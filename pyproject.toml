@@ -1,0 +1,25 @@
+[project]
+name = "github-repo-analyser"
+version = "0.1.0"
+description = "Analyse GitHub repositories: popularity, freshness and language mix."
+readme = "README.md"
+authors = [
+    { name = "Zaw Nay Lin", email = "zawnay160399@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "httpx>=0.29.0",
+]
+
+[project.scripts]
+github-repo-analyser = "github_repo_analyser.presentation.cli:main"
+github-repo-analyser-gui = "github_repo_analyser.presentation.gui:main"
+
+[build-system]
+requires = ["uv_build>=0.13.14,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
