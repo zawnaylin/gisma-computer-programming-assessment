@@ -127,6 +127,10 @@ def main(argv: list[str] | None = None) -> int:
             text = json_report(report, history, pattern)
         else:
             text = markdown_report(report, history, pattern)
-        args.report.write_text(text + "\n", encoding="utf-8")
+        try:
+            args.report.write_text(text + "\n", encoding="utf-8")
+        except OSError as exc:
+            print(f"error: could not write report: {exc}", file=sys.stderr)
+            return 1
         print(f"\nReport written to {args.report}")
     return 0

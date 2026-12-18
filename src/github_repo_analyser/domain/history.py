@@ -1,7 +1,7 @@
 """Pure analysis of commit history: regex filtering and activity summaries. No I/O.
 
-Times are the author timestamps GitHub reports, so weekday and hour are in the
-author's own timezone, as recorded by git.
+Times are the author timestamps GitHub reports. The API gives them in UTC, so weekday
+and hour are UTC, not the author's local time.
 """
 
 from __future__ import annotations

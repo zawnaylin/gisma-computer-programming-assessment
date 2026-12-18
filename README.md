@@ -2,6 +2,14 @@
 
 Analyse a GitHub repository: popularity, freshness and language mix.
 
+## Prerequisites
+
+- [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs the
+  Python version the project needs (Python 3.11 or newer) and the dependencies.
+- Linux only: the tkinter bindings for the desktop window, for example
+  `sudo apt install python3-tk` on Debian or Ubuntu. Windows and macOS builds of Python
+  include tkinter.
+
 ## Usage
 
 ```bash
@@ -15,7 +23,8 @@ Set `GITHUB_TOKEN` to avoid the unauthenticated rate limit (60 requests/hour).
 
 Add `--history` to also analyse the most recent commits (default 300, change with
 `--max-commits`). You get commit counts by month, weekday and hour, the contributors
-ranked by commits, and the commits themselves.
+ranked by commits, and the commits themselves. Weekday and hour counts are in UTC, the
+time zone GitHub reports commit dates in.
 
 ```bash
 uv run github-repo-analyser psf/requests --history --max-commits 500

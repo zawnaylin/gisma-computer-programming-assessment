@@ -40,8 +40,8 @@ MIN_COMMITS, MAX_COMMITS = 1, 1000
 # chart name -> (Activity attribute to plot, chart title)
 CHARTS: dict[str, tuple[str, str]] = {
     "Commits per month": ("by_month", "Commits per month"),
-    "Commits by weekday": ("by_weekday", "Commits by weekday"),
-    "Commits by hour (author's time)": ("by_hour", "Commits by hour of day"),
+    "Commits by weekday (UTC)": ("by_weekday", "Commits by weekday (UTC)"),
+    "Commits by hour (UTC)": ("by_hour", "Commits by hour of day (UTC)"),
     "Top contributors": ("by_author", "Commits per contributor"),
 }
 
@@ -61,7 +61,6 @@ class AnalyserApp(tk.Tk):
         self._activity: Activity = summarise([])
 
         self._build_widgets()
-        self.bind("<Return>", lambda _event: self._start())
 
     # ----- layout -------------------------------------------------------------
 
@@ -74,15 +73,16 @@ class AnalyserApp(tk.Tk):
         self._repo_var = tk.StringVar()
         repo_entry = ttk.Entry(form, textvariable=self._repo_var)
         repo_entry.grid(row=0, column=1, sticky="ew", padx=6)
+        repo_entry.bind("<Return>", lambda _event: self._start())
         repo_entry.focus_set()
         self._analyse_button = ttk.Button(form, text="Analyse", command=self._start)
         self._analyse_button.grid(row=0, column=2)
 
         ttk.Label(form, text="Token (optional):").grid(row=1, column=0, sticky="w", pady=(6, 0))
         self._token_var = tk.StringVar(value=os.environ.get("GITHUB_TOKEN", ""))
-        ttk.Entry(form, textvariable=self._token_var, show="*").grid(
-            row=1, column=1, sticky="ew", padx=6, pady=(6, 0)
-        )
+        token_entry = ttk.Entry(form, textvariable=self._token_var, show="*")
+        token_entry.grid(row=1, column=1, sticky="ew", padx=6, pady=(6, 0))
+        token_entry.bind("<Return>", lambda _event: self._start())
         self._use_cache = tk.BooleanVar(value=True)
         ttk.Checkbutton(form, text="Use cache", variable=self._use_cache).grid(
             row=1, column=2, pady=(6, 0)
@@ -294,7 +294,11 @@ class AnalyserApp(tk.Tk):
             text = json_report(self._report, self._history, self._pattern)
         else:
             text = markdown_report(self._report, self._history, self._pattern)
-        path.write_text(text + "\n", encoding="utf-8")
+        try:
+            path.write_text(text + "\n", encoding="utf-8")
+        except OSError as exc:  # Tk would otherwise swallow the exception silently
+            self._status_var.set(f"error: could not save report: {exc}")
+            return
         self._status_var.set(f"Report saved to {path}")
 
 

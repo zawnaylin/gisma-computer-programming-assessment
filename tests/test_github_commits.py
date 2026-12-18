@@ -85,3 +85,98 @@ def test_author_falls_back_to_login_then_unknown():
     assert first.author == "octo"
     assert second.author == "Octo Cat"
     assert first.authored_at.tzinfo is not None
+
+
+def _repo_json(**overrides) -> dict:
+    data = {
+        "stargazers_count": 1,
+        "forks_count": 2,
+        "open_issues_count": 3,
+        "default_branch": "main",
+        "created_at": "2020-01-01T00:00:00Z",
+        "pushed_at": "2026-01-01T00:00:00Z",
+        "description": "demo",
+    }
+    data.update(overrides)
+    return data
+
+
+def test_renamed_repository_is_followed_to_its_new_location():
+    from github_repo_analyser.infrastructure.github_gateway import GitHubGateway
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/repos/octocat/old-name":
+            return httpx.Response(
+                301, headers={"Location": "https://api.github.com/repos/octocat/Hello-World"}
+            )
+        if request.url.path == "/repos/octocat/Hello-World":
+            return httpx.Response(200, json=_repo_json())
+        return httpx.Response(200, json={"Python": 10})
+
+    client = httpx.Client(
+        base_url="https://api.github.com", transport=httpx.MockTransport(handler), follow_redirects=True
+    )
+    gateway = GitHubGateway(token="", client=client)
+    snapshot = gateway.fetch_snapshot(RepoRef("octocat", "old-name"))
+
+    assert snapshot.stars == 1
+
+
+def test_html_body_with_200_status_raises_remote_service_error():
+    import pytest
+
+    from github_repo_analyser.domain.errors import RemoteServiceError
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text="<html>proxy login</html>", headers={"content-type": "text/html"})
+
+    with pytest.raises(RemoteServiceError, match="not JSON"):
+        _gateway(handler).fetch_commits(REF, max_commits=10)
+
+
+def test_exhausted_rate_limit_raises_rate_limit_error_with_reset_time():
+    from datetime import datetime, timezone
+
+    import pytest
+
+    from github_repo_analyser.domain.errors import RateLimitExceeded
+
+    reset = int(datetime(2026, 12, 18, 12, 30, tzinfo=timezone.utc).timestamp())
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            403,
+            json={"message": "API rate limit exceeded"},
+            headers={"x-ratelimit-remaining": "0", "x-ratelimit-reset": str(reset)},
+        )
+
+    with pytest.raises(RateLimitExceeded, match="12:30 UTC") as info:
+        _gateway(handler).fetch_commits(REF, max_commits=10)
+    assert info.value.retry_at == datetime(2026, 12, 18, 12, 30, tzinfo=timezone.utc)
+
+
+def test_plain_403_is_not_reported_as_rate_limit():
+    import pytest
+
+    from github_repo_analyser.domain.errors import RateLimitExceeded, RemoteServiceError
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(403, json={"message": "Forbidden"})
+
+    with pytest.raises(RemoteServiceError) as info:
+        _gateway(handler).fetch_commits(REF, max_commits=10)
+    assert not isinstance(info.value, RateLimitExceeded)
+
+
+def test_snapshot_with_missing_fields_raises_remote_service_error():
+    import pytest
+
+    from github_repo_analyser.domain.errors import RemoteServiceError
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/languages"):
+            return httpx.Response(200, json={})
+        return httpx.Response(200, json={"message": "moved"})
+
+    with pytest.raises(RemoteServiceError, match="unexpected repository data"):
+        _gateway(handler).fetch_snapshot(REF)

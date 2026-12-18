@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "Zaw Nay Lin", email = "zawnay160399@gmail.com" }
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.11"
 dependencies = [
     "httpx>=0.29.0",
 ]
