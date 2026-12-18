@@ -66,6 +66,18 @@ uv run github-repo-analyser octocat/Hello-World --cache-dir ./cache
 
 Failed lookups (e.g. repository not found) are never cached.
 
+### Benchmark: cache vs no cache
+
+```bash
+uv run github-repo-analyser-bench psf/requests                # 5 runs per scenario
+uv run github-repo-analyser-bench psf/requests --runs 10 --json bench.json
+```
+
+It times three ways of fetching the repository snapshot: no cache, a cache miss (empty
+cache, so the result is written), and a cache hit (read from disk). It uses a temporary
+cache directory, so your real cache is untouched. Each run makes real API requests, so
+`--runs` multiplies the rate-limit cost. Commit history is not cached, so it is not measured.
+
 ## Development
 
 ```bash

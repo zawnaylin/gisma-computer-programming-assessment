@@ -14,6 +14,7 @@ dependencies = [
 [project.scripts]
 github-repo-analyser = "github_repo_analyser.presentation.cli:main"
 github-repo-analyser-gui = "github_repo_analyser.presentation.gui:main"
+github-repo-analyser-bench = "github_repo_analyser.presentation.benchmark:main"
 
 [build-system]
 requires = ["uv_build>=0.13.14,<0.14.0"]
